@@ -1,0 +1,376 @@
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  Mail, User, Briefcase, Star, Folder, Menu, X, Send, Linkedin, Phone,
+  Award, Target, Megaphone, ShoppingCart, UserCheck, Building, LineChart,
+  Camera, GraduationCap, ArrowRight, Palette, Code, BarChart3,
+  Tiktok, Instagram, Dribbble, Twitter, ArrowUp,
+  ShoppingCart as IconShopify,
+  HelpCircle, Users, Layers, BarChart2, MoreHorizontal,
+} from 'lucide-react';
+import { motion, AnimatePresence, useInView, useSpring, useTransform } from 'framer-motion';
+import { FaFacebookF, FaInstagram, FaGoogle, FaSnapchatGhost, FaLinkedinIn, FaYoutube, FaPinterestP } from 'react-icons/fa';
+import { FaXTwitter, FaTiktok } from 'react-icons/fa6';
+
+// ===== SocialCircle مكون دائرة السوشيال ميديا المتحركة =====
+const platforms = [
+  { name: 'Facebook', icon: <FaFacebookF size={28} color="#1877F2" />, color: '#1877F2' },
+  { name: 'Instagram', icon: <FaInstagram size={28} color="#E1306C" />, color: '#E1306C' },
+  { name: 'Google', icon: <FaGoogle size={28} color="#4285F4" />, color: '#4285F4' },
+  { name: 'Snapchat', icon: <FaSnapchatGhost size={28} color="#FFFC00" />, color: '#FFFC00' },
+  { name: 'LinkedIn', icon: <FaLinkedinIn size={28} color="#0077B5" />, color: '#0077B5' },
+  { name: 'YouTube', icon: <FaYoutube size={28} color="#FF0000" />, color: '#FF0000' },
+  { name: 'X', icon: <FaXTwitter size={28} color="#1DA1F2" />, color: '#1DA1F2' },
+  { name: 'TikTok', icon: <FaTiktok size={28} color="#000000" />, color: '#000000' },
+  { name: 'Pinterest', icon: <FaPinterestP size={28} color="#E60023" />, color: '#E60023' }
+];
+
+function SocialCircle() {
+  const circleRef = useRef(null);
+  const [angle, setAngle] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const [velocity, setVelocity] = useState(0.02); // سرعة الدوران الافتراضية
+  const [dragLastX, setDragLastX] = useState(null);
+  const [iconBump, setIconBump] = useState(Array(platforms.length).fill(false));
+  const animReq = useRef();
+
+  // بدء الحركة التلقائية
+  useEffect(() => {
+    function animate() {
+      if (!dragging) setAngle(a => a + velocity);
+      animReq.current = requestAnimationFrame(animate);
+    }
+    animReq.current = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(animReq.current);
+  }, [dragging, velocity]);
+
+  // التفاعل بالسحب (drag)
+  function handlePointerDown(e) {
+    setDragging(true);
+    setDragLastX(e.type.includes('touch') ? e.touches[0].clientX : e.clientX);
+  }
+  function handlePointerUp() {
+    setDragging(false);
+    setDragLastX(null);
+    // إعادة ضبط سرعة الدوران بعد انتهاء السحب (بإحدى الاهتزازات الخفيفة)
+    setVelocity(Math.max(Math.min(velocity, 0.06), -0.06));
+    setTimeout(() => setVelocity(0.02), 600);
+  }
+  function handlePointerMove(e) {
+    if (!dragging) return;
+    const posX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+    const dx = posX - dragLastX;
+    setAngle(a => a + dx * 0.01);
+    setVelocity(dx * 0.003);
+    setDragLastX(posX);
+  }
+
+  // أنيميشين فرقعة عند الضغط على أي أيقونة
+  function boomIcon(idx) {
+    setIconBump(b => {
+      let newB = [...b];
+      newB[idx] = true;
+      return newB;
+    });
+    setTimeout(() => {
+      setIconBump(b => {
+        let newB = [...b];
+        newB[idx] = false;
+        return newB;
+      });
+    }, 250);
+  }
+
+  // حجم الدائرة بناءً على الشاشة (متجاوب)
+  const size = typeof window !== 'undefined' && window.innerWidth < 600 ? 220 : 320;
+  const radius = size / 2 - 35;
+
+  return (
+    <div
+      ref={circleRef}
+      className="relative w-[220px] h-[220px] sm:w-[320px] sm:h-[320px] mx-auto select-none touch-none"
+      style={{
+        userSelect: 'none',
+        touchAction: 'none',
+        WebkitTapHighlightColor: 'transparent',
+        cursor: dragging ? 'grabbing' : 'grab',
+        marginTop: '40px',
+        marginBottom: '20px',
+        position: 'relative',
+        zIndex: 20,
+      }}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerUp}
+      onTouchStart={handlePointerDown}
+      onTouchEnd={handlePointerUp}
+      onTouchMove={handlePointerMove}
+      title="يمكنك سحب أو تحريك الدائرة!"
+    >
+      {/* دائرة خارجية شفافة دائرية */}
+      <div 
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none rounded-full"
+        style={{
+          width: size,
+          height: size,
+          border: '3px solid rgba(100, 100, 100, 0.2)',
+          boxShadow: '0 0 30px 4px rgba(100, 100, 100, 0.15) inset',
+          zIndex: 0,
+        }}
+      />
+
+      {/* الأيقونات موزعة في دائرة */}
+      {platforms.map((platform, idx) => {
+        const θ = ((2 * Math.PI) / platforms.length) * idx + angle;
+        const x = radius * Math.cos(θ) + size / 2 - 28;
+        const y = radius * Math.sin(θ) + size / 2 - 28;
+
+        return (
+          <motion.div
+            key={platform.name}
+            style={{ position: 'absolute', left: x, top: y, zIndex: 10 }}
+            animate={{
+              scale: iconBump[idx] ? [1, 1.6, 0.9, 1.2, 1] : 1,
+              rotate: iconBump[idx] ? [0, 20, -15, 10, 0] : 0,
+            }}
+            transition={{ type: 'spring', stiffness: 320, damping: 14, duration: 0.33 }}
+            whileHover={{ scale: 1.28 }}
+            onPointerDown={e => { e.stopPropagation(); boomIcon(idx); setVelocity(0); }}
+            onPointerUp={e => { e.stopPropagation(); setVelocity(0.02); }}
+            onPointerEnter={() => setVelocity(0)}
+            onPointerLeave={() => !dragging && setVelocity(0.02)}
+            onTouchStart={e => { e.stopPropagation(); boomIcon(idx); setVelocity(0); }}
+            onTouchEnd={e => { e.stopPropagation(); setVelocity(0.02); }}
+            tabIndex={0}
+            title={platform.name}
+            role="button"
+            aria-label={`${platform.name} social platform`}
+            className="transition-transform pointer-events-auto cursor-pointer"
+          >
+            <div
+              className="rounded-full shadow-md flex items-center justify-center p-3"
+              style={{
+                backgroundColor: platform.color,
+                boxShadow: `0 8px 28px -2px ${platform.color}88`,
+                width: 56,
+                height: 56,
+              }}
+            >
+              {platform.icon}
+            </div>
+            <span
+              className="block mt-2 text-xs text-center text-white font-semibold pointer-events-none"
+              style={{ width: 56 }}
+            >
+              {platform.name}
+            </span>
+          </motion.div>
+        );
+      })}
+
+      {/* كلمة ADS في المركز */}
+      <motion.div
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center z-20 select-none pointer-events-none"
+        initial={{ scale: 0.8, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 0.8, type: 'spring' }}
+      >
+        <div
+          className="text-3xl font-extrabold text-white tracking-wide"
+          style={{
+            letterSpacing: '0.2em',
+            textShadow: '0 1px 12px rgba(255, 255, 255, 0.2), 0 1px 8px rgba(0, 0, 0, 0.25)',
+          }}
+        >
+          Ads
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+// == الكود الأساسي مع إدراج SocialCircle بين زر Let’s Work Together وقسم About Me ==
+
+export default function Portfolio() {
+  const [activeSection, setActiveSection] = useState('home');
+  const [showServices, setShowServices] = useState(false);
+
+  const sectionRefs = {
+    home: useRef(null),
+    about: useRef(null),
+    experience: useRef(null),
+    skills: useRef(null),
+    projects: useRef(null),
+    contact: useRef(null),
+  };
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      entries => entries.forEach(entry => entry.isIntersecting && setActiveSection(entry.target.id)),
+      { rootMargin: '-30% 0px -70% 0px' }
+    );
+    Object.values(sectionRefs).forEach(ref => ref.current && observer.observe(ref.current));
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div className="bg-neutral-950 text-white min-h-screen font-sans antialiased relative">
+      <Navbar activeSection={activeSection} />
+
+      <main className="max-w-5xl mx-auto px-4 pb-24">
+        {/* Hero Section */}
+        <section
+          ref={sectionRefs.home}
+          id="home"
+          className="min-h-screen flex flex-col justify-center items-center text-center relative"
+        >
+          <div className="absolute inset-0 -z-10 h-full w-full bg-neutral-950 bg-[radial-gradient(#2d2d2d_1px,transparent_1px)] [background-size:32px_32px]" />
+          <motion.img
+            src={personalInfo.profileImage}
+            alt="Profile Picture of Abdullah Rashid"
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.8, delay: 0.1 }}
+            className="w-32 h-32 rounded-full object-cover border-4 border-neutral-700 mb-6"
+            onError={e => {
+              e.target.src = "https://placehold.co/128x128/334155/E2E8F0?text=AR";
+              e.target.alt = "Placeholder image with initials AR";
+            }}
+          />
+          <motion.h1
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+            className="text-4xl md:text-6xl font-extrabold tracking-tighter mb-4"
+          >
+            Abdullah Rashid<br />
+            Your <span className="bg-clip-text text-transparent bg-gradient-to-r from-amber-400 to-orange-500">Digital Growth</span> Partner.
+          </motion.h1>
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.2 }}
+            className="text-lg md:text-xl text-neutral-300 mb-8"
+          >
+            {personalInfo.title}
+          </motion.p>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.4 }}
+          >
+            <Button
+              className="bg-teal-500 hover:bg-teal-600 text-white shadow-lg shadow-teal-500/20 hover:shadow-xl hover:shadow-teal-500/30"
+              onClick={() => setShowServices(true)}
+              type="button"
+            >
+              Let’s Work Together
+            </Button>
+          </motion.div>
+        </section>
+
+        {/* هنا الدائرة المتحركة بمكون SocialCircle */}
+        <SocialCircle />
+
+        {/* قسم About Me */}
+        <SectionWrapper ref={sectionRefs.about} id="about" title="About Me">
+          <p className="text-lg text-center leading-relaxed text-neutral-300 max-w-3xl mx-auto">
+            With over 4 years in digital marketing, performance media buying, and e-commerce growth,
+            I specialize in transforming brands. I develop high-converting Shopify stores, scale ad campaigns to new heights,
+            and coach businesses to success. My diverse background in trading, economic analysis, and content production gives me
+            a unique, data-driven yet creative approach to every challenge.
+          </p>
+        </SectionWrapper>
+
+        {/* باقي الأقسام حسب الكود الأساسي */}
+        <SectionWrapper ref={sectionRefs.experience} id="experience" title="Experience Timeline">
+          <div className="max-w-3xl mx-auto relative">
+            <div className="absolute left-4 md:left-1/2 top-4 bottom-4 w-0.5 bg-neutral-800 -translate-x-1/2" />
+            {experienceData.map((item, index) => (
+              <motion.div
+                key={index}
+                className={`mb-12 flex items-start gap-4 ${index % 2 === 0 ? 'md:flex-row' : 'md:flex-row-reverse'}`}
+                initial={{ opacity: 0, x: index % 2 === 0 ? -30 : 30 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.5 }}
+                transition={{ duration: 0.6 }}
+              >
+                <div className="hidden md:block w-1/2" />
+                <div className="relative w-full md:w-1/2">
+                  <div className="absolute -left-1.5 md:left-auto md:right-full md:mr-6 lg:mr-7 top-1 w-8 h-8 rounded-full bg-neutral-800 border-2 border-teal-500 flex items-center justify-center text-teal-400">{item.icon}</div>
+                  <Card className="hover:border-teal-500/50 transition-colors">
+                    <CardContent>
+                      <p className="text-xs text-amber-400 mb-1">{item.date}</p>
+                      <h3 className="text-xl font-semibold text-white mb-1">{item.title}</h3>
+                      <p className="text-sm text-neutral-400 font-medium mb-3">{item.company}</p>
+                      <p className="text-neutral-400">{item.description}</p>
+                    </CardContent>
+                  </Card>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </SectionWrapper>
+
+        <SectionWrapper ref={sectionRefs.skills} id="skills" title="Skills & Expertise">
+          <div className="flex flex-wrap justify-center gap-3 max-w-4xl mx-auto">
+            {skillsData.map((skill, index) => (
+              <motion.div key={index} initial={{ opacity: 0, scale: 0.8 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.3, delay: index * 0.05 }} className="bg-neutral-800 text-neutral-300 px-4 py-2 rounded-full text-sm font-medium">{skill}</motion.div>
+            ))}
+          </div>
+        </SectionWrapper>
+
+        <SectionWrapper ref={sectionRefs.projects} id="projects" title="Industries">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+            {projectsData.map((project, index) => (
+              <motion.a href={project.url} target="_blank" rel="noopener noreferrer" key={index} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: index * 0.1 }}>
+                <Card className="group overflow-hidden h-full">
+                  <img src={project.image} alt={project.title} className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300" />
+                  <CardContent>
+                    <h3 className="text-xl font-semibold text-white flex items-center justify-between">
+                      {project.title}
+                      <ArrowRight className="w-5 h-5 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-300 text-teal-400" />
+                    </h3>
+                  </CardContent>
+                </Card>
+              </motion.a>
+            ))}
+          </div>
+        </SectionWrapper>
+
+        <div className="grid md:grid-cols-2 gap-8 mt-20 max-w-5xl mx-auto">
+          <div className="text-center max-w-md mx-auto">
+            <Camera className="mx-auto text-amber-400 mb-4" size={40} />
+            <p className="text-neutral-300 leading-relaxed">
+              Supervised full-cycle photo/video shoots, managed influencer collaborations, and developed compelling ad creatives and storytelling strategies to build brand narratives that resonate.
+            </p>
+          </div>
+          <div className="text-center max-w-md mx-auto">
+            <GraduationCap className="mx-auto text-amber-400 mb-4" size={40} />
+            <p className="text-neutral-300 leading-relaxed">
+              Bachelor of Business Administration from Ain Shams University, gaining foundations in marketing, finance, and economics. Explored emerging markets like crypto, NFTs, and digital goods.
+            </p>
+          </div>
+        </div>
+      </main>
+
+      <footer className="text-center py-8 mt-16 border-t border-neutral-800/50">
+        <div className="flex justify-center gap-6 mb-4">
+          <a href={personalInfo.linkedin} target="_blank" rel="noopener noreferrer" className="text-neutral-500 hover:text-teal-400 transition-colors">
+            <Linkedin />
+          </a>
+          <a href={personalInfo.whatsapp} target="_blank" rel="noopener noreferrer" className="text-neutral-500 hover:text-green-500 transition-colors">
+            <Phone />
+          </a>
+        </div>
+        <p className="text-neutral-500 text-sm">© {new Date().getFullYear()} {personalInfo.name}. All Rights Reserved.</p>
+      </footer>
+
+      <ScrollToTopButton />
+
+      <AnimatePresence>
+        {showServices && <ServicesModal onClose={() => setShowServices(false)} />}
+      </AnimatePresence>
+    </div>
+  );
+}
